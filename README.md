@@ -55,6 +55,8 @@ The source is in [Source](Source).
 - **Shader:** `python Source/build_bundle.py Source/Shaders <KSP>/GameData/Firefly/Assets/fireflybundle.ksp fireflysmooth.shader.ksp`. Needs `pip install UnityPy lz4` and `fxc.exe` from the Windows SDK.
 - **Plugin:** compile the three `.cs` files in `Source` as a library against `KSP_x64_Data/Managed/*.dll`, `0Harmony.dll`, `Firefly.dll` and `FireflyAPI.dll`.
 
+See [what changed in each version](CHANGELOG.md).
+
 ## Licence and credits
 
 [GPL 3.0](LICENSE), the same as Firefly's code.
