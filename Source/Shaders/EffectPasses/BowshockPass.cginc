@@ -74,6 +74,17 @@ GS_INPUT gs_vert(VS_INPUT IN)
 	return OUT;
 }
 
+#ifndef SHOCK_GAIN
+#define SHOCK_GAIN 4.5
+#endif
+#ifndef BOWL_GAIN
+#define BOWL_GAIN 1.5
+#endif
+#ifndef LEDGE_LO
+#define LEDGE_LO 0.02   // metres; higher values also removed the slim triangles of nose cones
+#define LEDGE_HI 0.08
+#endif
+
 struct SHOCK_POINT
 {
 	float3 base;
@@ -137,12 +148,12 @@ void gs_geom(triangle GS_INPUT vertex[3], inout TriangleStream<GS_DATA> triStrea
 	// Narrow ledges (separator rims, bolts) are too small to hold a shock of their own
 	float width = length(cross(e0, e1)) / max(length(e0), max(length(e1), length(e2))) / _ModelScale.y;
 
-	float ledge = smoothstep(0.05, 0.25, width);
+	float ledge = smoothstep(LEDGE_LO, LEDGE_HI, width);
 
 	float3 offset = vertex[0].velocityOS * 0.4 * entrySpeed * _ModelScale.y;
 	if (max(p[0].bowlAlpha, max(p[1].bowlAlpha, p[2].bowlAlpha)) * ledge > 1e-4)
 	{
-		[unroll] for (n = 0; n < 3; n++) triStream.Append(CreateVertex(vertex[n].position.xyz + offset, p[n].bowlColor, p[n].bowlAlpha * ledge));
+		[unroll] for (n = 0; n < 3; n++) triStream.Append(CreateVertex(vertex[n].position.xyz + offset, p[n].bowlColor, p[n].bowlAlpha * ledge * BOWL_GAIN));
 		triStream.RestartStrip();
 	}
 
@@ -155,7 +166,7 @@ void gs_geom(triangle GS_INPUT vertex[3], inout TriangleStream<GS_DATA> triStrea
 	SHOCK_POINT b = p[(i + 1) % 3];
 	if (max(a.alpha, b.alpha) < 1e-6) return;
 	float edgeMul = clamp((length(e0) + length(e1) + length(e2)) / 3 / _ModelScale.y / 0.1, 0.1, 1) * ledge;
-	a.alpha *= edgeMul; b.alpha *= edgeMul;
+	a.alpha *= edgeMul * SHOCK_GAIN; b.alpha *= edgeMul * SHOCK_GAIN;
 
 	triStream.Append(CreateVertex(a.base, _ShockwaveColor, a.alpha));
 	triStream.Append(CreateVertex(b.base, _ShockwaveColor, b.alpha));

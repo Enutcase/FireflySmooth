@@ -132,11 +132,28 @@ struct TRAIL_POINT
 	float weight;  // how much of the sheet is left here, 0-1; the pixel shader scales its noise with it
 };
 
+// Matched to the light Firefly 1.0.6 gives off. It draws up to three wide, overlapping sheets for each
+// triangle; one sheet that meets its neighbours edge to edge has to be stronger to look the same.
 #ifndef TRAIL_GAIN
-#define TRAIL_GAIN 1.0
+#define TRAIL_GAIN 2.0   // opacity of the sheets
+#endif
+#ifndef NOISE_GAIN
+#define NOISE_GAIN 5.5   // the moving streaks inside them
 #endif
 #ifndef FACE_KEEP
-#define FACE_KEEP 0.13
+#define FACE_KEEP 1.0    // how much is left of sheets in front of the hull; below 1 parts look bare
+#endif
+#ifndef EVEN
+#define EVEN 0.6         // below 1 evens out long tanks and small detailed parts
+#endif
+#ifndef AFT_GAIN
+#define AFT_GAIN 1.5     // faces that look away from the airflow; a capsule's whole wake comes from these
+#endif
+#ifndef WRAP_WIDE
+#define WRAP_WIDE 1.0    // metres the haze layer widens to each side by its end; without it the wake falls apart into thin beams
+#endif
+#ifndef WRAP_GAIN
+#define WRAP_GAIN 0.55   // opacity of the haze layer
 #endif
 
 TRAIL_POINT BuildPoint(GS_INPUT v, float entrySpeed)
@@ -271,10 +288,11 @@ void gs_geom(triangle GS_INPUT vertex[3], inout TriangleStream<GS_DATA> triStrea
 	float extent = max(along.x, max(along.y, along.z)) - min(along.x, min(along.y, along.z));
 	float edgeLength = (length(e0) + length(e1) + length(e2)) / 3;
 	float aft = saturate(-dot(vertex[i].normal, _Velocity));
-	float density = clamp(max(extent, edgeLength * aft) / _ModelScale.y / 0.05, 0.1, 40) * TRAIL_GAIN;
+	float size = clamp(max(extent, edgeLength * aft * AFT_GAIN) / _ModelScale.y / 0.05, 0.1, 40);
+	float density = pow(size / 12, EVEN) * 12 * TRAIL_GAIN;
 	a.alpha *= density; b.alpha *= density;
-	a.wrapAlpha *= density; b.wrapAlpha *= density;
-	float cover = saturate(density / 4);
+	a.wrapAlpha *= density * WRAP_GAIN; b.wrapAlpha *= density * WRAP_GAIN;
+	float cover = saturate(size / 4);
 	float4 ndcA = float4(vertex[i].airstreamNDC.xyz, a.weight * cover);
 	float4 ndcB = float4(vertex[j].airstreamNDC.xyz, b.weight * cover);
 
@@ -288,6 +306,11 @@ void gs_geom(triangle GS_INPUT vertex[3], inout TriangleStream<GS_DATA> triStrea
 
 	// As in stock, the wrap layer is always emitted and marked for the pixel shader to drop
 	float discardWrap = (_FxState < 0.6) ? 2.0 : 0.0;
+	float3 side = b.base - a.base;
+	side -= vel * dot(side, vel);
+	side *= WRAP_WIDE * _ModelScale.x * saturate(entrySpeed / 0.65) / max(length(side), 1e-4);
+	a.wrapMiddle -= side * 0.4; b.wrapMiddle += side * 0.4;
+	a.wrapEnd -= side; b.wrapEnd += side;
 	triStream.Append(CreateVertex(a.wrapBase, 1 - discardWrap, ndcA, 0, 0, _PrimaryColor, a.wrapAlpha));
 	triStream.Append(CreateVertex(b.wrapBase, 1 - discardWrap, ndcB, 1, 0, _PrimaryColor, b.wrapAlpha));
 	triStream.Append(CreateVertex(a.wrapMiddle, 1 - discardWrap, ndcA, 0, 0.5, a.wrapMiddleCol, a.wrapAlpha));
@@ -334,7 +357,7 @@ half4 gs_frag(GS_DATA IN) : SV_Target
 	noise = max(0, noise);
 				
 	// define the opacity for both effect layers
-	float alpha0 = saturate(c.a + noise * 0.05 * IN.airstreamNDC.w);
+	float alpha0 = saturate(c.a + noise * 0.05 * NOISE_GAIN * IN.airstreamNDC.w);
 	float alpha1 = saturate(c.a - (noise * c.a * 7));
 				
 	// opacity multiplier for both layers

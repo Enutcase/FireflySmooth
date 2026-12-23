@@ -1,12 +1,14 @@
 # Firefly Smooth
 
-A fix for the re-entry glow of [Firefly](https://github.com/M1rageDev/Firefly) in Kerbal Space Program (**KSP Retooled 1.13**). It removes the streaks, triangles and bright bands from the plasma.
+A fix for the re-entry glow of [Firefly](https://github.com/M1rageDev/Firefly) in Kerbal Space Program (**KSP Retooled 1.13**). It removes the streaks, triangles and bright bands from the plasma and keeps Firefly's brightness and colours.
 
-![Firefly 1.0.6 on the left, with Firefly Smooth on the right](images/before-after.jpg)
+![Capsule re-entry: Firefly 1.0.6 on the left, with Firefly Smooth on the right](images/reentry.jpg)
 
-*Left: Firefly 1.0.6. Right: the same craft and settings with this mod. Glow switched on by hand on the launch pad.*
+![Launch pad test: Firefly 1.0.6 on the left, with Firefly Smooth on the right](images/before-after.jpg)
 
-**[Download FireflySmooth-1.0.0.zip](https://github.com/Enutcase/FireflySmooth/releases/download/v1.0.0/FireflySmooth-1.0.0.zip)**
+*Left: Firefly 1.0.6. Right: with this mod. Top: a capsule at 45 km and 2,500 m/s, with Billow's trail behind it. Bottom: glow switched on by hand on the launch pad.*
+
+**[Download FireflySmooth-1.1.0.zip](https://github.com/Enutcase/FireflySmooth/releases/download/v1.1.0/FireflySmooth-1.1.0.zip)**
 
 This is an unofficial add-on, not made by Firefly's author. Please report problems with it here, not to Firefly.
 
@@ -36,10 +38,9 @@ The Firefly Smooth button in the game's mod list (right side in flight, bottom r
 
 - **Shadow lookup:** weighted samples around the exact point instead of a count that snapped to whole pixels. Removes the steps.
 - **Walls along the airflow:** sampled slightly off the surface. Removes the hatching and random gaps.
-- **Trails and shock:** every value now belongs to a corner that neighbouring triangles share. Removes visible triangles. The shock at the nose is also softer.
+- **Trails and shock:** every value now belongs to a corner that neighbouring triangles share. Removes visible triangles.
+- **Brightness:** the smooth sheets are matched to the light Firefly gives off. In a capsule re-entry the wake is within about 10 % of it.
 - **Hull glow:** sits on the real surface instead of floating above it.
-
-On a tank wall, the measured strength of the bright bands fell from 9.8 to 3.0.
 
 ## If something is wrong
 
@@ -49,10 +50,10 @@ When you [open an issue](https://github.com/Enutcase/FireflySmooth/issues), add 
 
 ## Building
 
-The source is in `GameData/FireflySmooth/Source`.
+The source is in [Source](Source).
 
-- **Shader:** `python build_bundle.py Shaders <KSP>/GameData/Firefly/Assets/fireflybundle.ksp fireflysmooth.shader.ksp`. Needs `pip install UnityPy lz4` and `fxc.exe` from the Windows SDK.
-- **Plugin:** compile the three `.cs` files as a library against `KSP_x64_Data/Managed/*.dll`, `0Harmony.dll`, `Firefly.dll` and `FireflyAPI.dll`.
+- **Shader:** `python Source/build_bundle.py Source/Shaders <KSP>/GameData/Firefly/Assets/fireflybundle.ksp fireflysmooth.shader.ksp`. Needs `pip install UnityPy lz4` and `fxc.exe` from the Windows SDK.
+- **Plugin:** compile the three `.cs` files in `Source` as a library against `KSP_x64_Data/Managed/*.dll`, `0Harmony.dll`, `Firefly.dll` and `FireflyAPI.dll`.
 
 ## Licence and credits
 
